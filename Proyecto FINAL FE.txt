@@ -1,0 +1,549 @@
+R3-DHCP
+--------------------
+en
+conf t
+hostname R3-DHCP
+no ip domain-lookup
+banner motd #ACCESO UNICAMENTE ALAN MARTINEZ - 20260016#
+
+int g0/3/0
+description CONECTADO A ISP
+ip add 209.165.200.225 255.255.255.252
+no sh
+exit
+
+int g0/0/0
+description CONECTADO A R1
+ip add 100.16.75.101 255.255.255.252
+no sh
+exit
+
+int g0/1/0
+description CONECTADO A R2
+ip add 100.16.75.105 255.255.255.252
+no sh
+exit
+
+int g0/2/0
+description CONETADO A SMC1
+ip add 100.16.75.97 255.255.255.252
+no sh
+exit
+
+ip dhcp excluded-address 100.16.74.129 100.16.74.140
+ip dhcp excluded-address 100.16.74.1 100.16.74.10
+ip dhcp excluded-address 100.16.75.1 100.16.75.10
+ip dhcp excluded-address 100.16.75.65 100.16.75.70
+ip dhcp excluded-address 100.16.72.1 100.16.72.10
+ip dhcp excluded-address 100.16.75.33 100.16.75.40
+ip dhcp excluded-address 100.16.64.1 100.16.64.10
+
+ip dhcp pool VLAN2_SERVIDORES
+network 100.16.74.128 255.255.255.128
+default-router 100.16.74.129
+dns-server 100.16.74.131
+
+ip dhcp pool VLAN3_EMPLEADOS
+network 100.16.74.1 255.255.255.128
+default-router 100.16.74.1
+dns-server 100.16.74.131
+
+ip dhcp pool VLAN4_FINANAZAS
+network 100.16.75.0 255.255.255.224
+default-router 100.16.75.1
+dns-server 100.16.74.131
+
+ip dhcp pool VLAN5_TI
+network 100.16.75.64 255.255.255.224
+default-router 100.16.75.65
+dns-server 100.16.74.131
+
+ip dhcp pool VLAN6_WIFI
+network 100.16.72.0 255.255.254.0
+default-router 100.16.72.1
+dns-server 100.16.74.131
+
+ip dhcp pool VLAN50_ACADEMICOS
+network 100.16.75.32 255.255.255.224
+default-router 100.16.75.33
+dns-server 100.16.74.131
+
+ip dhcp pool VLAN30_DOCENTES/ESTUDIANTES
+network 100.16.64.0 255.255.248.0
+default-router 100.16.64.1
+dns-server 100.16.74.131
+
+ip route 0.0.0.0 0.0.0.0 209.165.200.226
+ip route 100.16.72.0 255.255.254.0 100.16.75.98
+ip route 100.16.74.0 255.255.254.0 100.16.75.98
+ip route 100.16.75.0 255.255.255.128 100.16.75.98
+
+ip route 100.16.64.0 255.255.248.0 100.16.75.106
+ip route 100.16.64.0 255.255.248.0 100.16.75.102 5
+ip route 100.16.75.32 255.255.255.224 100.16.75.106
+ip route 100.16.75.32 255.255.255.224 100.16.75.102 5
+end
+wr
+-----------------------------------------------------
+R1
+----------
+en
+conf t
+hostname R1
+no ip domain-lookup
+banner motd #ACCESO UNICAMENTE ALAN MARTINEZ - 20260016#
+
+int g0/0/0
+ip add 100.16.75.102 255.255.255.252
+no sh
+exit
+
+int g0/0
+no sh
+exit
+
+int g0/0.50
+description CONECTADO A VLAN50 ACADEMICOS
+encapsulation dot1q 50
+ip add 100.16.75.34 255.255.255.224
+ip helper-address 100.16.75.101
+standby version 2
+standby 50 ip 100.16.75.33
+standby 50 priority 100
+standby 50 preempt
+exit
+
+int g0/0.30
+description CONECTADO A VLAN30 DOCENTES/ESTUDIANTES
+encapsulation dot1q 30
+ip add 100.16.64.2 255.255.248.0
+ip helper-address 100.16.75.101
+standby version 2
+standby 30 ip 100.16.64.1
+standby 30 priority 100
+standby 30 preempt
+exit
+
+int g0/0.999
+description VLAN ADMINISTRATIVA
+no sh
+exit
+
+ip route 0.0.0.0 0.0.0.0 100.16.75.101
+end
+wr
+------------------------------------------
+R2
+--------------
+en
+conf t
+hostname R2
+no ip domain-lookup
+banner motd #ACCESO UNICAMENTE ALAN MARTINEZ - 20260016#
+
+int g0/1/0
+ip add 100.16.75.106 255.255.255.252
+no sh
+exit
+
+int g0/1
+no sh
+exit
+
+int g0/1.50
+description CONECTADO A VLAN50 ACADEMICOS
+encapsulation dot1q 50
+ip add 100.16.75.35 255.255.255.224
+ip helper-address 100.16.75.101
+standby version 2
+standby 50 ip 100.16.75.33
+standby 50 priority 150
+standby 50 preempt
+exit
+
+int g0/1.30
+description CONECTADO A VLAN30 DOCENTES/ESTUDIANTES
+encapsulation dot1q 30
+ip add 100.16.64.3 255.255.248.0
+ip helper-address 100.16.75.101
+standby version 2
+standby 30 ip 100.16.64.1
+standby 30 priority 150
+standby 30 preempt
+exit
+
+int g0/1.999
+description VLAN ADMINISTRATIVA
+no sh
+exit
+
+ip route 0.0.0.0 0.0.0.0 100.16.75.105
+end
+wr
+-------------------------------------------------
+SMC1
+---------------
+en
+conf t
+hostname SMC1
+no ip domain-lookup
+banner motd #ACCESO UNICAMENTE ALAN MARTINEZ - 20260016#
+enable secret Cisco123
+
+ip domain-name itla.edu.do
+username Alan secret Cisco123
+username Admin secret Cisco123
+crypto key generate rsa
+1024
+ip ssh version 2
+ip routing
+
+line vty 0 5
+transport input ssh
+login local
+exec-timeout 5 0
+exit
+
+vtp version 2
+vtp domain ITLA
+vtp password Cisco123
+vtp mode server
+
+vlan 2
+name SERVIDORES
+vlan 3
+name EMPLEADOS
+vlan 4
+name FINANZAS
+vlan 5
+name TI
+vlan 6
+name WIFI
+vlan 7 
+name NATIVA
+exit
+
+int g1/1/1
+no switchport
+description CONECTADO A R3-DHCP
+ip add 100.16.75.98 255.255.255.252
+no sh
+exit
+
+int g1/0/24
+description CONECTADO A SW4
+switchport mode trunk
+switchport trunk native vlan 7
+switchport trunk allowed vlan 2,3,4,5,6,7
+switchport nonegotiate
+no sh
+exit
+
+int range g1/0/22-23
+channel-group 2 mode active
+exit
+
+int port-channel 2
+description CONECTADO A SW3
+switchport mode trunk
+switchport trunk native vlan 7
+switchport trunk allowed vlan 2,3,4,5,6,7
+switchport nonegotiate
+no sh
+exit
+
+int range g1/0/1-21
+switchport mode access
+switchport access vlan 7
+exit
+
+interface vlan 2
+description VLAN 2 SERVIDORES
+ip add 100.16.74.129 255.255.255.128
+ip helper-address 100.16.75.97
+no sh
+exit
+
+interface vlan 3
+description VLAN 3 EMPLEADOS
+ip add 100.16.74.1 255.255.255.128
+ip helper-address 100.16.75.97
+no sh
+exit
+
+interface vlan 4
+description VLAN 4 FINANZAS
+ip add 100.16.75.1 255.255.255.224
+ip helper-address 100.16.75.97
+no sh
+exit
+
+interface vlan 5
+description VLAN 5 TI
+ip add 100.16.75.65 255.255.255.224
+ip helper-address 100.16.75.97
+no sh
+exit
+
+interface vlan 6
+description VLAN 6 WIFI
+ip add 100.16.72.1 255.255.254.0
+ip helper-address 100.16.75.97
+no sh
+exit
+
+ip route 0.0.0.0 0.0.0.0 100.16.75.97
+end
+wr
+------------------------------------------
+SW3
+----------------------
+en
+conf t
+hostname SW3
+no ip domain-lookup
+banner motd #ACCESO UNICAMENTE ALAN MARTINEZ - 20260016#
+
+vtp version 2
+vtp domain ITLA
+vtp password Cisco123
+vtp mode client
+
+int range g0/1-2
+channel-group 2 mode active
+exit
+
+int port-channel 2
+description CONECTADO A SMC1
+switchport mode trunk
+switchport trunk native vlan 7
+switchport trunk allowed vlan 2,3,4,5,6,7
+switchport nonegotiate
+no sh
+exit
+
+int range f0/1-3
+switchport mode access
+switchport access vlan 2
+switchport port-security
+switchport port-security maximum 2
+switchport port-security mac-address sticky
+switchport port-security violation shutdown
+spanning-tree portfast
+spanning-tree bpduguard enable
+no sh
+exit
+
+int range f0/4-8
+switchport mode access
+switchport access vlan 3
+switchport port-security
+switchport port-security maximum 2
+switchport port-security mac-address sticky
+switchport port-security violation shutdown
+spanning-tree portfast
+spanning-tree bpduguard enable
+no sh
+exit
+
+int range f0/9-11
+switchport mode access
+switchport access vlan 4
+switchport port-security
+switchport port-security maximum 2
+switchport port-security mac-address sticky
+switchport port-security violation shutdown
+spanning-tree portfast
+spanning-tree bpduguard enable
+no sh
+exit
+
+int range f0/12-13
+switchport mode access
+switchport access vlan 5
+switchport port-security
+switchport port-security maximum 2
+switchport port-security mac-address sticky
+switchport port-security violation shutdown
+spanning-tree portfast
+spanning-tree bpduguard enable
+no sh
+exit
+
+int range f0/14-24
+switchport mode access
+switchport access vlan 7
+sh
+exit
+
+end
+wr
+-----------------------------------------------------
+SW4
+---------
+en
+conf t
+hostname SW4
+no ip domain-lookup
+banner motd #ACCESO UNICAMENTE ALAN MARTINEZ - 20260016#
+
+vtp version 2
+vtp domain ITLA
+vtp password Cisco123
+vtp mode client
+
+int g0/1
+description CONECTADO A SMC1
+switchport mode trunk
+switchport trunk native vlan 7
+switchport trunk allowed vlan 2,3,4,5,6,7
+switchport nonegotiate
+no sh
+exit
+
+int range fa0/2-3
+switchport mode access
+switchport access vlan 6
+spanning-tree portfast
+spanning-tree bpduguard enable
+no sh
+exit
+
+int g0/2
+description CONECTADO A WLC
+switchport mode access
+switchport access vlan 6
+spanning-tree portfast
+switchport nonegotiate
+no sh
+exit
+
+int range f0/1, f0/4-24
+switchport mode access
+switchport access vlan 7
+sh
+exit
+
+end
+wr
+-------------------------------------
+SW1
+--------------
+en
+conf t
+hostname SW1
+no ip domain-lookup
+banner motd #ACCESO UNICAMENTE ALAN MARTINEZ - 20260016#
+
+vtp version 2
+vtp domain ITLA1
+vtp password Cisco123
+vtp mode server
+
+vlan 50
+name ACADEMICOS
+vlan 30
+name DOCENTES/ESTUDIANTES
+vlan 999
+name ADMIN/NATIVA
+
+int g0/1
+switchport mode trunk
+switchport trunk native vlan 999
+switchport trunk allowed vlan 30,50,999
+switchport nonegotiate
+no sh
+exi
+
+int range f0/23-24
+switchport mode trunk
+switchport trunk native vlan 999
+switchport trunk allowed vlan 30,50,999
+switchport nonegotiate
+channel-group 1 mode active
+exit
+
+int port-channel 1
+switchport mode trunk
+switchport trunk native vlan 999
+switchport trunk allowed vlan 30,50,999
+switchport nonegotiate
+no sh
+exit
+
+int range f0/9, fa0/17
+switchport mode access
+switchport access vlan 50
+switchport port-security
+switchport port-security maximum 2
+switchport port-security mac-address sticky
+switchport port-security violation shutdown
+spanning-tree portfast
+spanning-tree bpduguard enable
+no sh
+exit
+
+int range f0/1-8, f0/10-16, f0/18-22
+switchport mode access
+switchport access vlan 999
+sh
+exit
+
+end
+wr
+------------------------------------------
+SW2
+-----------------
+en
+conf t
+hostname SW2
+no ip domain-lookup
+banner motd #ACCESO UNICAMENTE ALAN MARTINEZ - 20260016#
+
+vtp version 2
+vtp domain ITLA1
+vtp password Cisco123
+vtp mode client
+
+int g0/1
+switchport mode trunk
+switchport trunk native vlan 999
+switchport trunk allowed vlan 30,50,999
+switchport nonegotiate
+no sh
+exi
+
+int range f0/23-24
+switchport mode trunk
+switchport trunk native vlan 999
+switchport trunk allowed vlan 30,50,999
+switchport nonegotiate
+channel-group 1 mode active
+exit
+
+int port-channel 1
+switchport mode trunk
+switchport trunk native vlan 999
+switchport trunk allowed vlan 30,50,999
+switchport nonegotiate
+no sh
+exit
+
+int range f0/6, fa0/20
+switchport mode access
+switchport access vlan 30
+switchport port-security
+switchport port-security maximum 2
+switchport port-security mac-address sticky
+switchport port-security violation shutdown
+spanning-tree portfast
+spanning-tree bpduguard enable
+no sh
+exit
+
+int range f0/1-5, f0/7-19, f0/21-22
+switchport mode access
+switchport access vlan 999
+sh
+exit
+---------------------------------
